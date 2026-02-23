@@ -1,0 +1,23 @@
+package com.yourorg.cse344_backend.repository;
+
+import com.yourorg.cse344_backend.entity.RefreshToken;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import jakarta.transaction.Transactional;
+import java.util.Optional;
+
+public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
+
+    @Modifying
+    @Transactional
+    @Query("delete from RefreshToken rt where rt.user.id = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
+
+    /**
+     * Verilen token string’ine karşılık gelen RefreshToken’ı döner.
+     * Yoksa boş Optional döner.
+     */
+    Optional<RefreshToken> findByToken(String token);
+}

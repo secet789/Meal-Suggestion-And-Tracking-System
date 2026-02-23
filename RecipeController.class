@@ -1,0 +1,76 @@
+package com.yourorg.cse344_backend.security;
+
+import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+
+import java.security.Key;
+import java.time.Instant;
+import java.util.Date;
+
+@Service
+public class JwtService {
+
+    /** 256-bit HS256 anahtarı – gerçek projede env-değişkeni kullan */
+    private static final Key SECRET = Keys.hmacShaKeyFor(
+            "0e4eac9a99f541dfb04bc15f83a64231f5e3831ee5d71c6fa879f5bba013b2bd"
+                    .getBytes());
+
+    /* ——— süreler ——— */
+    private static final long ACCESS_MIN = 60;   // 60 dk
+    private static final long REFRESH_DAYS = 7;  // 7 gün
+
+    /* ------- ACCESS ------- */
+    public String generateAccess(UserDetails ud){
+        return buildToken(ud, ACCESS_MIN * 60);
+    }
+
+    public boolean isAccessValid(String token, UserDetails ud){
+        return isTokenValid(token, ud);
+    }
+
+    /* ------- REFRESH ------- */
+    public String generateRefresh(UserDetails ud){
+        return buildToken(ud, REFRESH_DAYS * 24 * 3600);
+    }
+
+    public boolean isRefreshValid(String token, UserDetails ud){
+        return isTokenValid(token, ud);
+    }
+
+    /* ------- Ortak yardımcılar ------- */
+    public String extractUsername(String token){
+        return parse(token).getBody().getSubject();
+    }
+
+    /* ----------------------- */
+    private String buildToken(UserDetails ud, long seconds){
+        Instant now = Instant.now();
+        Instant exp = now.plusSeconds(seconds);
+        return Jwts.builder()
+                .setSubject(ud.getUsername())
+                .setIssuedAt(Date.from(now))
+                .setExpiration(Date.from(exp))
+                .signWith(SECRET, SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    private boolean isTokenValid(String token, UserDetails ud){
+        try{
+            Claims c = parse(token).getBody();
+            return c.getSubject().equals(ud.getUsername()) &&
+                    c.getExpiration().after(new Date());
+        }catch (JwtException | IllegalArgumentException e){
+            return false;
+        }
+    }
+
+    private Jws<Claims> parse(String token){
+        return Jwts.parserBuilder()
+                .setSigningKey(SECRET)
+                .build()
+                .parseClaimsJws(token);
+    }
+}
+

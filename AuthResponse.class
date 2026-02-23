@@ -1,0 +1,60 @@
+package com.yourorg.cse344_backend.service;
+
+import com.yourorg.cse344_backend.entity.User;
+import com.yourorg.cse344_backend.repository.UserRepository;
+import com.yourorg.cse344_backend.util.JwtUtil;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import java.util.Optional;
+
+@Service
+public class AuthService {
+    private final UserRepository userRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+
+    public AuthService(UserRepository userRepo,
+                       PasswordEncoder passwordEncoder,
+                       JwtUtil jwtUtil) {
+        this.userRepo = userRepo;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
+    }
+
+    /**
+     * Yeni kullanıcı kaydeder.
+     * @throws IllegalArgumentException email zaten varsa
+     */
+    public void register(String name, String email, String rawPassword) {
+        if (userRepo.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email zaten kayıtlı");
+        }
+        // Parolayı hash'le
+        String hashed = passwordEncoder.encode(rawPassword);
+
+        // Entity'yi oluşturup save et
+        User newUser = new User();
+        newUser.setName(name);
+        newUser.setEmail(email);
+        newUser.setPassword(hashed);
+
+        userRepo.save(newUser);
+    }
+
+    /**
+     * Giriş yapar, geçerliyse JWT token döner
+     * @throws IllegalArgumentException geçersiz email/parola
+     */
+    public String login(String email, String rawPassword) {
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Geçersiz email veya şifre"));
+
+        // Hash karşılaştırması
+        if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Geçersiz email veya şifre");
+        }
+
+        // Token üret
+        return jwtUtil.generateToken(email);
+    }
+}

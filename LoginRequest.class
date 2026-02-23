@@ -1,0 +1,58 @@
+package com.yourorg.cse344_backend.service;
+
+import com.yourorg.cse344_backend.entity.Recipe;
+import com.yourorg.cse344_backend.repository.RecipeRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Recipe CRUD mantığını barındırır.
+ */
+@Service
+@RequiredArgsConstructor
+public class RecipeService {
+
+    private final RecipeRepository repo;
+
+    /** Tüm tarifleri döndürür */
+    public List<Recipe> findAll() {
+        return repo.findAll();
+    }
+
+    /** ID ile tek tarif getirir; bulunamazsa 404 atacak hatayı fırlatır */
+    public Recipe get(Long id) {
+        return repo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Recipe not found"));
+    }
+
+    /** Yeni tarif oluşturur */
+    public Recipe create(Recipe r) {
+        r.setId(null);                       // güvenlik: id elle gelmişse sıfırla
+        return repo.save(r);
+    }
+
+    /** Mevcut tarifi günceller */
+    public Recipe update(Long id, Recipe r) {
+        Recipe inDb = get(id);               // 404 kontrolü
+        inDb.setTitle        (r.getTitle());
+        inDb.setPrepMinutes  (r.getPrepMinutes());
+        inDb.setTotalCalories(r.getTotalCalories());
+        inDb.setDietType     (r.getDietType());
+        inDb.setIngredients  (r.getIngredients());
+        return repo.save(inDb);
+    }
+
+    /** Tarif silme */
+    public void delete(Long id) {
+        repo.deleteById(id);
+    }
+    // sınıfın içinde, diğer metodların altına ekle
+    public List<Recipe> suggest(List<Long> ingIds){
+        if (ingIds == null || ingIds.isEmpty()) return List.of();
+        return repo.findByAllIngredients(ingIds, ingIds.size());  // ← ismi eşleşti
+    }
+
+
+}

@@ -1,0 +1,36 @@
+package com.yourorg.cse344_backend.service;
+
+import com.yourorg.cse344_backend.entity.Ingredient;
+import com.yourorg.cse344_backend.repository.IngredientRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class IngredientService {
+
+    private final IngredientRepository repo;
+
+    /* ---------- READ ---------- */
+    public List<Ingredient> findAll()        { return repo.findAll(); }
+
+    public Ingredient get(Long id) {
+        return repo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Ingredient not found"));
+    }
+
+    /* ---------- WRITE ---------- */
+    public Ingredient create(Ingredient ing) { ing.setId(null); return repo.save(ing); }
+
+    public Ingredient update(Long id, Ingredient ing){
+        Ingredient inDb = get(id);
+        inDb.setName(ing.getName());
+        inDb.setUnit(ing.getUnit());
+        return repo.save(inDb);
+    }
+
+    public void delete(Long id)              { repo.deleteById(id); }
+}
+

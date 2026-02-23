@@ -1,0 +1,9 @@
+package com.yourorg.cse344_backend.repository;
+
+import com.yourorg.cse344_backend.entity.Ingredient;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface IngredientRepository extends JpaRepository<Ingredient, Long> {
+    Page<Ingredient> findByNameContainingIgnoreCase(String name, Pageable pageable);
+}

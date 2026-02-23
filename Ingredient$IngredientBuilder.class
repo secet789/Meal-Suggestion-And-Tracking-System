@@ -1,0 +1,7 @@
+-- Varsayılan admin (admin@mail.com / admin123)
+INSERT INTO users (name, email, password, roles) VALUES
+('Admin',
+ 'admin@mail.com',
+ '$2a$10$uV0yf0VtG8m/dVf6Uz8cUuBn9yZUTXyN3JnbIU7ScuCNyR7.zncUO',
+ 'ROLE_ADMIN,ROLE_USER')
+ON CONFLICT (email) DO NOTHING;
